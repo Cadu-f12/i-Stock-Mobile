@@ -15,7 +15,9 @@ class StockMovementForm extends StatelessWidget {
     final cubit = context.read<StockHomeCubit>();
     return BlocBuilder<StockHomeCubit, StockHomeState>(
       builder: (context, state) {
-        final operation = state is StockHomeLoaded ? state.operation : null;
+        final loaded = state is StockHomeLoaded ? state : null;
+        final operation = loaded?.operation;
+        final canMove = loaded?.canMove ?? false;
         if (operation == null ||
             operation.status == StockOperationStatus.confirmed) {
           return const Padding(
@@ -162,6 +164,10 @@ class StockMovementForm extends StatelessWidget {
                     style: TextStyle(color: muted, fontSize: 12),
                   ),
                 ],
+                if (!canMove && !submitting && operation.message == null)
+                  const Text(
+                    'Conecte-se ao servidor para movimentar o estoque.',
+                  ),
                 if (operation.message case final message?)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
@@ -175,7 +181,7 @@ class StockMovementForm extends StatelessWidget {
                 const SizedBox(height: 28),
                 stockButton(
                   'Confirmar ${incoming ? 'entrada' : 'saída'}${amount > 0 && !invalid ? ' de $amount un.' : ''}',
-                  operation.canSubmit
+                  canMove && operation.canSubmit
                       ? () async {
                           final submitted = operation;
                           final confirmed = await cubit.submitMovement();

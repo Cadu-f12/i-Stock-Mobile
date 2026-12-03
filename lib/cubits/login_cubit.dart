@@ -4,6 +4,7 @@ import 'package:bloc/bloc.dart';
 import 'package:i_stock_mobile/exceptions/login_exceptions.dart';
 import 'package:i_stock_mobile/models/login_credentials.dart';
 import 'package:i_stock_mobile/models/stored_session.dart';
+import 'package:i_stock_mobile/models/stock_cache_account.dart';
 import 'package:i_stock_mobile/repositories/device_authenticator.dart';
 import 'package:i_stock_mobile/repositories/login_repository.dart';
 import 'package:i_stock_mobile/repositories/session_store.dart';
@@ -15,6 +16,7 @@ class LoginCubit extends Cubit<LoginState> {
     this._sessionStore,
     this._authenticator, {
     DateTime Function()? now,
+    this._apiBaseUri,
   }) : _now = now ?? DateTime.now,
        super(const LoginInitial());
 
@@ -22,9 +24,15 @@ class LoginCubit extends Cubit<LoginState> {
   final SessionStore _sessionStore;
   final DeviceAuthenticator _authenticator;
   final DateTime Function() _now;
+  final Uri? _apiBaseUri;
   int _attemptId = 0;
   Timer? _expiryTimer;
   StoredSession? _activeSession;
+
+  bool get hasValidSession =>
+      !isClosed &&
+      state is LoginLoaded &&
+      (_activeSession?.isValidAt(_now().toUtc()) ?? false);
 
   Future<void> signOut({bool expired = false}) async {
     _attemptId++;
@@ -238,7 +246,14 @@ class LoginCubit extends Cubit<LoginState> {
       }
       _activate(saved);
       emit(
-        LoginLoaded(email: '', session: saved.session, fromBiometrics: true),
+        LoginLoaded(
+          session: saved.session,
+          fromBiometrics: true,
+          stockCacheKey: StockCacheAccount.forEnvironment(
+            saved.stockCacheKey,
+            _apiBaseUri,
+          ),
+        ),
       );
     } on BiometricsUnavailableException {
       if (!isClosed && attemptId == _attemptId) {
@@ -357,9 +372,13 @@ class LoginCubit extends Cubit<LoginState> {
         // Password sign-in still works when device storage is unavailable.
       }
       if (isClosed || attemptId != _attemptId) return;
+      final apiBaseUri = _apiBaseUri;
       final stored = StoredSession(
         session,
         StoredSession.deadline(session.accessToken, requestStartedAt),
+        stockCacheKey: apiBaseUri == null
+            ? null
+            : StockCacheAccount.fromLogin(apiBaseUri, email).key,
       );
       if (!stored.isValidAt(_now().toUtc())) {
         emit(
@@ -378,6 +397,7 @@ class LoginCubit extends Cubit<LoginState> {
           isPasswordVisible: passwordVisible,
           canUnlock: state.canUnlock,
           session: session,
+          stockCacheKey: stored.stockCacheKey,
         ),
       );
     } on LoginInvalidCredentialsException {

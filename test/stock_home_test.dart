@@ -5,6 +5,7 @@ import 'package:i_stock_mobile/cubits/login_cubit.dart';
 import 'package:i_stock_mobile/models/login_credentials.dart';
 import 'package:i_stock_mobile/models/login_session.dart';
 import 'package:i_stock_mobile/repositories/login_repository.dart';
+import 'package:i_stock_mobile/repositories/local/stock_local_data_source.dart';
 import 'package:i_stock_mobile/views/widgets/stock_session.dart';
 import 'package:i_stock_mobile/views/stock_movements.dart';
 
@@ -17,7 +18,12 @@ class FakeLogin implements LoginRepository {
       throw UnimplementedError();
 }
 
-Future<void> showStock(WidgetTester tester, FakeStockApi api) async {
+Future<void> showStock(
+  WidgetTester tester,
+  FakeStockApi api, {
+  FakeStockConnectivity? connectivity,
+  StockLocalDataSource? local,
+}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.resetPhysicalSize);
@@ -26,7 +32,13 @@ Future<void> showStock(WidgetTester tester, FakeStockApi api) async {
     BlocProvider<LoginCubit>(
       create: (_) => makeLoginCubit(FakeLogin()),
       child: MaterialApp(
-        home: StockSession(api: api, userName: 'Marina'),
+        home: StockSession(
+          api: api,
+          userName: 'Marina',
+          createConnectivity: () => connectivity ?? FakeStockConnectivity(),
+          local: local,
+          accountKey: 'marina',
+        ),
       ),
     ),
   );
@@ -125,6 +137,71 @@ void main() {
     await tester.tap(find.text('Concluir'));
     await tester.pumpAndSettle();
     expect(find.text('Saída registrada'), findsNothing);
+  });
+
+  testWidgets('losing connection disables an open movement form', (
+    tester,
+  ) async {
+    final api = FakeStockApi();
+    final connectivity = FakeStockConnectivity();
+    await showStock(tester, api, connectivity: connectivity);
+
+    await tester.tap(find.text('−  Saída'));
+    await tester.pumpAndSettle();
+    await tester.enterText(quantityField, '3');
+    await tester.pump();
+    connectivity.setNetwork(false);
+    await tester.pumpAndSettle();
+
+    final confirm = find.widgetWithText(
+      FilledButton,
+      'Confirmar saída de 3 un.',
+    );
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+    expect(api.submissionCount, 0);
+  });
+
+  testWidgets('shows cached records and blocks stock actions offline', (
+    tester,
+  ) async {
+    final api = FakeStockApi();
+    final local = FakeStockCache();
+    final now = DateTime.now().toUtc();
+    await local.savePastilles(
+      'marina',
+      StockSnapshot(await api.pastilles(), now),
+    );
+    await local.saveMovements(
+      'marina',
+      StockSnapshot(await api.movements(), now),
+    );
+
+    await showStock(
+      tester,
+      api,
+      connectivity: FakeStockConnectivity(hasNetwork: false),
+      local: local,
+    );
+    expect(
+      find.text('Sem conexão. Exibindo pastilhas salvas.'),
+      findsOneWidget,
+    );
+    expect(find.text('CNMG'), findsOneWidget);
+    final entry = find.widgetWithText(FilledButton, '＋  Entrada');
+    final withdrawal = find.widgetWithText(OutlinedButton, '−  Saída');
+    expect(tester.widget<FilledButton>(entry).onPressed, isNull);
+    expect(tester.widget<OutlinedButton>(withdrawal).onPressed, isNull);
+
+    await tester.tap(find.text('Histórico'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Sem conexão. Exibindo movimentações salvas.'),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byType(TextField), 'Uso');
+    await tester.pump();
+    expect(find.text('CNMG'), findsOneWidget);
+    expect(api.submissionCount, 0);
   });
 
   testWidgets('history failure does not hide pastilles', (tester) async {

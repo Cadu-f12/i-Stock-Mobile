@@ -26,7 +26,7 @@ Widget stockButton(String label, VoidCallback? action) => SizedBox(
     child: Text(label, textAlign: TextAlign.center),
   ),
 );
-Widget stockOutline(String label, VoidCallback action) => SizedBox(
+Widget stockOutline(String label, VoidCallback? action) => SizedBox(
   width: double.infinity,
   height: 48,
   child: OutlinedButton(

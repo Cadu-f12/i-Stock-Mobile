@@ -12,8 +12,8 @@ class StockItemCard extends StatelessWidget {
   });
 
   final StockItem item;
-  final VoidCallback onEntry;
-  final VoidCallback onWithdrawal;
+  final VoidCallback? onEntry;
+  final VoidCallback? onWithdrawal;
 
   @override
   Widget build(BuildContext context) => Container(

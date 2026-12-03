@@ -16,6 +16,7 @@ import 'package:i_stock_mobile/views/stock_home.dart';
 import 'package:i_stock_mobile/views/stock_movements.dart';
 
 import 'helpers/auth_fakes.dart';
+import 'helpers/stock_fake.dart';
 
 class FakeLoginRepository implements LoginRepository {
   FakeLoginRepository(this.authenticate);
@@ -42,7 +43,12 @@ Future<void> showLogin(
         authenticator: authenticator,
         now: now,
       ),
-      child: const MaterialApp(home: LoginPage()),
+      child: MaterialApp(
+        home: LoginPage(
+          createStockConnectivity: () =>
+              FakeStockConnectivity(hasNetwork: false),
+        ),
+      ),
     ),
   );
 }

@@ -15,6 +15,7 @@ class SecureSessionStore implements SessionStore {
   final FlutterSecureStorage _storage;
   static const _tokenKey = 'istock_access_token';
   static const _typeKey = 'istock_token_type';
+  static const _stockCacheKey = 'istock_stock_cache_account';
   static const _expiryKey = 'istock_token_expiry';
 
   @override
@@ -32,13 +33,17 @@ class SecureSessionStore implements SessionStore {
     return StoredSession(
       LoginSession(accessToken: token, tokenType: type),
       expiry,
+      stockCacheKey: await _storage.read(key: _stockCacheKey),
     );
   }
 
   @override
   Future<void> save(StoredSession session) async {
+    // Commit the expiry last so a partially saved session cannot be restored.
+    await _storage.delete(key: _expiryKey);
     await _storage.write(key: _tokenKey, value: session.session.accessToken);
     await _storage.write(key: _typeKey, value: session.session.tokenType);
+    await _storage.write(key: _stockCacheKey, value: session.stockCacheKey);
     await _storage.write(
       key: _expiryKey,
       value: session.expiresAt.toUtc().toIso8601String(),
@@ -50,5 +55,6 @@ class SecureSessionStore implements SessionStore {
     await _storage.delete(key: _expiryKey);
     await _storage.delete(key: _tokenKey);
     await _storage.delete(key: _typeKey);
+    await _storage.delete(key: _stockCacheKey);
   }
 }

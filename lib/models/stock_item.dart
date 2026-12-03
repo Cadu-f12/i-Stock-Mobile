@@ -8,6 +8,13 @@ class StockItem {
     json['id'] as int,
   );
 
+  Map<String, dynamic> toJson() => {
+    'sku_code': code,
+    'description': name,
+    'current_balance': quantity,
+    'id': id,
+  };
+
   final String code;
   final String name;
   final int quantity;

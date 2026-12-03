@@ -1,16 +1,51 @@
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 
 import '../models/stock_item.dart';
 import '../repositories/stock_api.dart';
+import '../repositories/stock_repository.dart';
 import '../states/stock_home_state.dart';
 
 class StockHomeCubit extends Cubit<StockHomeState> {
-  StockHomeCubit(this._api, this._expireSession)
-    : super(const StockHomeInitial());
+  StockHomeCubit(this._repository, this._expireSession)
+    : super(const StockHomeInitial()) {
+    _connectionSubscription = _repository.connectionChanges.listen(
+      _networkChanged,
+    );
+  }
 
-  final Api _api;
+  final StockRepository _repository;
+  late final StreamSubscription<bool> _connectionSubscription;
+  bool _refreshRequested = false;
+  bool _apiUnavailable = false;
+  bool _fromCache = false;
+  bool _cacheWriteFailed = false;
   final Future<void> Function() _expireSession;
   String _query = '';
+
+  void _networkChanged(bool hasNetwork) {
+    if (isClosed) return;
+    if (hasNetwork) _apiUnavailable = false;
+    final current = state;
+    if (current is StockHomeLoaded && current.operation != null) {
+      _refreshRequested = true;
+      _show(current.items, current.operation);
+      return;
+    }
+    if (current is StockHomeLoading) {
+      // Initial detection of an offline device is handled by the active load.
+      if (hasNetwork) _refreshRequested = true;
+      return;
+    }
+    unawaited(load());
+  }
+
+  @override
+  Future<void> close() async {
+    await _connectionSubscription.cancel();
+    await super.close();
+  }
 
   Future<void> load() async {
     if (isClosed || state is StockHomeLoading) return;
@@ -20,10 +55,24 @@ class StockHomeCubit extends Cubit<StockHomeState> {
         current.operation!.status != StockOperationStatus.confirmed) {
       return;
     }
+    _refreshRequested = false;
     emit(StockHomeLoading(query: _query));
     try {
-      final items = List<StockItem>.unmodifiable(await _api.pastilles());
-      if (!isClosed) _show(items);
+      final result = await _repository.pastilles();
+      if (isClosed) return;
+      _fromCache = result.fromCache;
+      _cacheWriteFailed = result.cacheWriteFailed;
+      _apiUnavailable = false;
+      _show(result.snapshot.records);
+    } on StockOfflineException {
+      if (isClosed) return;
+      emit(
+        StockHomeError(
+          query: _query,
+          message:
+              'Sem conexão. Ainda não há pastilhas salvas neste dispositivo.',
+        ),
+      );
     } on UnauthorizedException {
       if (isClosed) return;
       emit(StockHomeError(query: _query, message: 'Sessão expirada.'));
@@ -36,6 +85,8 @@ class StockHomeCubit extends Cubit<StockHomeState> {
           message: 'Não foi possível carregar. Verifique sua conexão e tente novamente.',
         ),
       );
+    } finally {
+      if (!isClosed && _refreshRequested) await load();
     }
   }
 
@@ -57,13 +108,21 @@ class StockHomeCubit extends Cubit<StockHomeState> {
           ),
         ),
         operation: operation,
+        fromCache: _fromCache,
+        cacheWriteFailed: _cacheWriteFailed,
+        canMove: !_fromCache && !_apiUnavailable && _repository.hasNetwork,
       ),
     );
   }
 
   Future<void> prepareMovement(StockItem item, bool incoming) async {
     final current = state;
-    if (current is! StockHomeLoaded || current.operation != null) return;
+    if (current is! StockHomeLoaded ||
+        current.operation != null ||
+        !current.canMove ||
+        !_repository.hasNetwork) {
+      return;
+    }
     _show(
       current.items,
       StockOperation(
@@ -73,7 +132,7 @@ class StockHomeCubit extends Cubit<StockHomeState> {
       ),
     );
     try {
-      final response = await _api.request('/movement/reasons') as List;
+      final response = await _repository.movementReasons();
       if (isClosed) return;
       final reasons = List<StockMovementReason>.unmodifiable(
         response
@@ -102,6 +161,18 @@ class StockHomeCubit extends Cubit<StockHomeState> {
       );
     } on UnauthorizedException {
       if (!isClosed) await _expireSession();
+    } on StockOfflineException {
+      if (isClosed) return;
+      _apiUnavailable = true;
+      _show(
+        current.items,
+        StockOperation(
+          item: item,
+          incoming: incoming,
+          status: StockOperationStatus.error,
+          message: 'Conecte-se ao servidor para movimentar o estoque.',
+        ),
+      );
     } catch (_) {
       if (isClosed) return;
       _show(
@@ -126,8 +197,9 @@ class StockHomeCubit extends Cubit<StockHomeState> {
     if (op == null ||
         op.reasons.isEmpty ||
         (op.status != StockOperationStatus.editing &&
-            op.status != StockOperationStatus.error))
+            op.status != StockOperationStatus.error)) {
       return;
+    }
     _show(
       current.items,
       StockOperation(
@@ -144,8 +216,10 @@ class StockHomeCubit extends Cubit<StockHomeState> {
   void cancelMovement() {
     final current = state;
     if (current is StockHomeLoaded &&
-        current.operation?.status != StockOperationStatus.submitting) {
+        current.operation?.status != StockOperationStatus.submitting &&
+        current.operation?.status != StockOperationStatus.loadingReasons) {
       _show(current.items);
+      if (_refreshRequested) unawaited(load());
     }
   }
 
@@ -153,7 +227,12 @@ class StockHomeCubit extends Cubit<StockHomeState> {
     final current = state;
     if (current is! StockHomeLoaded) return false;
     final op = current.operation;
-    if (op == null || !op.canSubmit) return false;
+    if (op == null ||
+        !op.canSubmit ||
+        !current.canMove ||
+        !_repository.hasNetwork) {
+      return false;
+    }
 
     void update(StockOperationStatus status, {String? message}) {
       _show(
@@ -172,14 +251,20 @@ class StockHomeCubit extends Cubit<StockHomeState> {
 
     update(StockOperationStatus.submitting);
     try {
-      await _api.request(
-        '/movement',
-        body: {
-          'pastille': op.item.id,
-          'reason_movement_id': op.reasonId,
-          'quantity': op.amount,
-        },
+      await _repository.submitMovement(
+        pastilleId: op.item.id,
+        reasonId: op.reasonId!,
+        quantity: op.amount,
       );
+    } on StockOfflineException {
+      if (!isClosed) {
+        _apiUnavailable = true;
+        update(
+          StockOperationStatus.error,
+          message: 'Conecte-se ao servidor para movimentar o estoque.',
+        );
+      }
+      return false;
     } on UnauthorizedException {
       if (!isClosed) await _expireSession();
       return false;

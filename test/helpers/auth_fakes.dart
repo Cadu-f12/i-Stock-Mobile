@@ -48,9 +48,11 @@ LoginCubit makeLoginCubit(
   FakeSessionStore? store,
   FakeDeviceAuthenticator? authenticator,
   DateTime Function()? now,
+  Uri? apiBaseUri,
 }) => LoginCubit(
   repository,
   store ?? FakeSessionStore(),
   authenticator ?? FakeDeviceAuthenticator(),
   now: now,
+  apiBaseUri: apiBaseUri,
 );

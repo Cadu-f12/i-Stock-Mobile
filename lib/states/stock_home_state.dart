@@ -26,11 +26,17 @@ class StockHomeLoaded extends StockHomeState {
     required this.items,
     required this.visibleItems,
     this.operation,
+    this.fromCache = false,
+    this.cacheWriteFailed = false,
+    this.canMove = true,
   });
 
   final List<StockItem> items;
   final List<StockItem> visibleItems;
   final StockOperation? operation;
+  final bool fromCache;
+  final bool cacheWriteFailed;
+  final bool canMove;
 }
 
 enum StockOperationStatus {

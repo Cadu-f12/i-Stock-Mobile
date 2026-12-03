@@ -71,6 +71,16 @@ class _StockMovementsState extends State<StockMovements> {
           style: const TextStyle(color: muted, fontSize: 14),
         ),
         const SizedBox(height: 28),
+        if (state is StockMovementsLoaded && state.fromCache) ...[
+          const Text('Sem conexão. Exibindo movimentações salvas.'),
+          stockOutline('Tentar atualizar', cubit.load),
+          const SizedBox(height: 16),
+        ] else if (state is StockMovementsLoaded && state.cacheWriteFailed) ...[
+          const Text(
+            'Histórico atualizado, mas não foi possível salvá-lo para consulta offline.',
+          ),
+          const SizedBox(height: 16),
+        ],
         if (loadStatus case final status?)
           status
         else ...[

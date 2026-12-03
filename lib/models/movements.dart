@@ -16,6 +16,14 @@ class Movement {
     );
   }
 
+  Map<String, dynamic> toJson() => {
+    'pastille': item.toJson(),
+    'quantity': amount.abs(),
+    'date_time': date.toUtc().toIso8601String(),
+    'reason': {'type': amount < 0 ? 'OUT' : 'IN', 'description': reason},
+    'user': {'name': author},
+  };
+
   final StockItem item;
   final int amount;
   final DateTime date;

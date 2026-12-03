@@ -66,7 +66,16 @@ class _StockHomeState extends State<StockHome> {
       return;
     }
     final result = cubit.state;
-    if (result is! StockHomeLoaded) return;
+    if (result is! StockHomeLoaded || result.fromCache) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Movimentação registrada. Não foi possível atualizar o saldo.',
+          ),
+        ),
+      );
+      return;
+    }
     final item = result.items
         .where((item) => item.id == submitted.item.id)
         .firstOrNull;
@@ -101,7 +110,9 @@ class _StockHomeState extends State<StockHome> {
 
   Widget _buildContent(BuildContext context, StockHomeState state) {
     final cubit = context.read<StockHomeCubit>();
-    final items = state is StockHomeLoaded ? state.items : const [];
+    final loaded = state is StockHomeLoaded ? state : null;
+    final items = loaded?.items ?? const [];
+    final canMove = loaded?.canMove ?? false;
     final visibleItems = state is StockHomeLoaded
         ? state.visibleItems
         : const [];
@@ -192,6 +203,22 @@ class _StockHomeState extends State<StockHome> {
                           style: const TextStyle(color: muted, fontSize: 14),
                         ),
                         const SizedBox(height: 28),
+                        if (loaded?.fromCache == true) ...[
+                          const Text('Sem conexão. Exibindo pastilhas salvas.'),
+                          stockOutline('Tentar atualizar', load),
+                          const SizedBox(height: 16),
+                        ] else if (loaded != null && !canMove) ...[
+                          const Text(
+                            'Conecte-se ao servidor para movimentar o estoque.',
+                          ),
+                          stockOutline('Tentar atualizar', load),
+                          const SizedBox(height: 16),
+                        ] else if (loaded?.cacheWriteFailed == true) ...[
+                          const Text(
+                            'Pastilhas atualizadas, mas não foi possível salvá-las para consulta offline.',
+                          ),
+                          const SizedBox(height: 16),
+                        ],
                         if (loadStatus != null)
                           loadStatus
                         else if (items.isEmpty) ...[
@@ -219,10 +246,12 @@ class _StockHomeState extends State<StockHome> {
                             ...visibleItems.map(
                               (item) => StockItemCard(
                                 item: item,
-                                onEntry: () =>
-                                    cubit.prepareMovement(item, true),
-                                onWithdrawal: () =>
-                                    cubit.prepareMovement(item, false),
+                                onEntry: canMove
+                                    ? () => cubit.prepareMovement(item, true)
+                                    : null,
+                                onWithdrawal: canMove
+                                    ? () => cubit.prepareMovement(item, false)
+                                    : null,
                               ),
                             ),
                         ],

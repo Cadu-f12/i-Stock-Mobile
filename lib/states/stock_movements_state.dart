@@ -25,8 +25,12 @@ class StockMovementsLoaded extends StockMovementsState {
     super.query,
     required this.movements,
     required this.visibleMovements,
+    this.fromCache = false,
+    this.cacheWriteFailed = false,
   });
 
   final List<Movement> movements;
   final List<Movement> visibleMovements;
+  final bool fromCache;
+  final bool cacheWriteFailed;
 }

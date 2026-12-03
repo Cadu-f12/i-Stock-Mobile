@@ -4,16 +4,22 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:i_stock_mobile/cubits/login_cubit.dart';
 import 'package:i_stock_mobile/states/login_state.dart';
 import 'package:i_stock_mobile/repositories/stock_api.dart';
+import 'package:i_stock_mobile/repositories/connectivity_monitor.dart';
+import 'package:i_stock_mobile/repositories/local/app_database.dart';
+import 'package:i_stock_mobile/repositories/local/stock_local_data_source.dart';
 import 'package:i_stock_mobile/views/widgets/stock_session.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.createStockConnectivity});
+
+  final StockConnectivity Function()? createStockConnectivity;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
 class _LoginPageState extends State<LoginPage> {
+  static final _stockCache = StockLocalDataSource(AppDatabase());
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
@@ -65,6 +71,7 @@ class _LoginPageState extends State<LoginPage> {
       state.session.accessToken,
       baseUrl.replaceFirst(RegExp(r'/$'), ''),
     );
+    final createConnectivity = widget.createStockConnectivity;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
         builder: (_) => BlocListener<LoginCubit, LoginState>(
@@ -75,11 +82,19 @@ class _LoginPageState extends State<LoginPage> {
             final stockRoute = ModalRoute.of(context);
             navigator.popUntil((route) => route == stockRoute || route.isFirst);
             navigator.pushReplacement(
-              MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    LoginPage(createStockConnectivity: createConnectivity),
+              ),
             );
           },
           child: StockSession(
             api: api,
+            local: _stockCache,
+            accountKey: state.stockCacheKey,
+            createConnectivity: createConnectivity,
+            isSessionValid: () =>
+                cubit.hasValidSession && identical(cubit.state, state),
             userName: state.email.isEmpty ? 'Usuário' : state.email,
           ),
         ),

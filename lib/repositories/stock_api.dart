@@ -35,8 +35,11 @@ class Api {
       final response = await request.close().timeout(
         const Duration(seconds: 10),
       );
-      final text = await utf8.decoder.bind(response).join();
       if (response.statusCode == 401) throw UnauthorizedException();
+      final text = await utf8.decoder
+          .bind(response)
+          .join()
+          .timeout(const Duration(seconds: 10));
       final data = text.isEmpty ? null : jsonDecode(text);
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw Exception(

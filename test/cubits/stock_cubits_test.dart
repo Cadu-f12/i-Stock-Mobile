@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:i_stock_mobile/cubits/stock_home_cubit.dart';
 import 'package:i_stock_mobile/cubits/stock_movements_cubit.dart';
+import 'package:i_stock_mobile/repositories/stock_repository.dart';
 import 'package:i_stock_mobile/states/stock_home_state.dart';
 import 'package:i_stock_mobile/states/stock_movements_state.dart';
 
@@ -18,8 +19,13 @@ void main() {
     api = FakeStockApi();
     expirations = 0;
     Future<void> expire() async => expirations++;
-    stock = StockHomeCubit(api, expire);
-    history = StockMovementsCubit(api, expire);
+    final repository = StockRepository(
+      api: api,
+      connectivity: FakeStockConnectivity(),
+    );
+    addTearDown(repository.close);
+    stock = StockHomeCubit(repository, expire);
+    history = StockMovementsCubit(repository, expire);
     addTearDown(stock.close);
     addTearDown(history.close);
   });
