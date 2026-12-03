@@ -18,9 +18,10 @@ lib/
 ```
 
 - `main.dart` is the composition root: it loads environment configuration, creates the login repository, secure session store, and native device authenticator, provides `LoginCubit`, and starts the Flutter app.
-- `views/` contains screens and UI widgets. `login_page.dart` renders the login form; `pastilles_placeholder_page.dart` is only a temporary destination after successful login.
-- `cubits/` contains Cubit classes that handle user actions and coordinate the view with repositories. `login_cubit.dart` owns login, optional biometric unlock, session expiry, and sign-out.
-- `states/` contains the explicit UI states consumed by the views. `login_state.dart` defines the shared login state and its initial, error, loading, and loaded variants.
+- `views/` contains screens and UI widgets. `login_page.dart` renders the login form; `stock_home.dart` renders Pastilles after sign-in and provides the signed-in navigation. `stock_movements.dart` renders the search and read-only movement history.
+- `cubits/` coordinates user actions with repositories. Login owns authentication and session expiry. Stock Home loads, filters, and manages stock. Stock Movements loads and filters the read-only history. The signed-in route provides both stock Cubits and refreshes history after a confirmed operation.
+- `states/` defines immutable UI states for Login, Pastilles, and Movement history. Pastilles also tracks the movement form and its submission state.
+- `views/widgets/` contains stock cards, the movement form and confirmation, and the composition widget for the signed-in stock session.
 - `models/` contains data objects passed between layers, such as login credentials, the session returned by the API, and the locally stored session with its expiry.
 - `repositories/` defines data-access contracts and their implementations. The login repository calls I-STOCK Manager; the session store uses platform-secure storage, and the device authenticator uses the native biometric prompt with device credential fallback.
 - `exceptions/` contains login-specific exceptions used to communicate request, response, and credential failures from the repository to the Cubit.
@@ -50,4 +51,4 @@ test/
 
 ## Current boundaries
 
-Login is the only implemented API-backed feature. Optional biometric unlocking and secure session storage are implemented for Android and iOS; Pastilles remains a placeholder, and stock operations and movement history have not been implemented. Add new layers or folders only when a feature needs them, and keep tests for each new feature under `test/`.
+The client implements login, Pastilles with stock actions, and read-only movement history. Optional biometric unlocking and secure session storage are implemented for Android and iOS. The movement endpoints used by the client are not documented in the repository’s Swagger. Add new layers or folders only when a feature needs them, and keep tests for each new feature under `test/`.

@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:i_stock_mobile/models/stock.dart';
+import 'package:i_stock_mobile/models/movements.dart';
+import 'package:i_stock_mobile/models/stock_item.dart';
 
 class UnauthorizedException implements Exception {}
 

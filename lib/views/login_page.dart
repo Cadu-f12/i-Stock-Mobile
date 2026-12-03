@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:i_stock_mobile/cubits/login_cubit.dart';
 import 'package:i_stock_mobile/states/login_state.dart';
-import 'package:i_stock_mobile/views/pastilles_placeholder_page.dart';
+import 'package:i_stock_mobile/repositories/stock_api.dart';
+import 'package:i_stock_mobile/views/widgets/stock_session.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -58,8 +60,30 @@ class _LoginPageState extends State<LoginPage> {
       }
     }
     if (!mounted || cubit.state != state) return;
+    final baseUrl = dotenv.env['ISTOCK_API_BASE_URL'] ?? '';
+    final api = Api(
+      state.session.accessToken,
+      baseUrl.replaceFirst(RegExp(r'/$'), ''),
+    );
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const PastillesPlaceholderPage()),
+      MaterialPageRoute<void>(
+        builder: (_) => BlocListener<LoginCubit, LoginState>(
+          listenWhen: (previous, current) =>
+              previous is LoginLoaded && current is! LoginLoaded,
+          listener: (context, state) {
+            final navigator = Navigator.of(context);
+            final stockRoute = ModalRoute.of(context);
+            navigator.popUntil((route) => route == stockRoute || route.isFirst);
+            navigator.pushReplacement(
+              MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+            );
+          },
+          child: StockSession(
+            api: api,
+            userName: state.email.isEmpty ? 'Usuário' : state.email,
+          ),
+        ),
+      ),
     );
   }
 

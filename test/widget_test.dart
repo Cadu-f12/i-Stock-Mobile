@@ -13,6 +13,7 @@ import 'package:i_stock_mobile/models/stored_session.dart';
 import 'package:i_stock_mobile/repositories/login_repository.dart';
 import 'package:i_stock_mobile/views/login_page.dart';
 import 'package:i_stock_mobile/views/stock_home.dart';
+import 'package:i_stock_mobile/views/stock_movements.dart';
 
 import 'helpers/auth_fakes.dart';
 
@@ -89,7 +90,7 @@ void main() {
     expect(find.text('secret'), findsOneWidget);
   });
 
-  testWidgets('shows loading and opens placeholder after success', (
+  testWidgets('shows loading and opens Pastilles after success', (
     tester,
   ) async {
     final pending = Completer<LoginSession>();
@@ -110,6 +111,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(StockHome), findsOneWidget);
+
+    await tester.tap(find.text('Histórico'));
+    await tester.pumpAndSettle();
+    expect(find.byType(StockMovements), findsOneWidget);
 
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
