@@ -12,6 +12,7 @@ import 'package:i_stock_mobile/models/login_session.dart';
 import 'package:i_stock_mobile/models/stored_session.dart';
 import 'package:i_stock_mobile/repositories/login_repository.dart';
 import 'package:i_stock_mobile/views/login_page.dart';
+import 'package:i_stock_mobile/views/stock_home.dart';
 
 import 'helpers/auth_fakes.dart';
 
@@ -108,9 +109,9 @@ void main() {
       const LoginSession(accessToken: 'token', tokenType: 'Bearer'),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Pastilles — próxima etapa'), findsOneWidget);
+    expect(find.byType(StockHome), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Sair'));
+    await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
     expect(find.text('Acesse sua conta'), findsOneWidget);
   });
@@ -177,7 +178,7 @@ void main() {
     await tester.tap(find.text('Ativar agora'));
     await tester.pumpAndSettle();
     expect(store.saved?.session.accessToken, 'token');
-    expect(find.text('Pastilles — próxima etapa'), findsOneWidget);
+    expect(find.byType(StockHome), findsOneWidget);
     await tester.tap(find.byTooltip('Bloquear'));
     await tester.pumpAndSettle();
     expect(store.saved, isNotNull);
@@ -186,8 +187,8 @@ void main() {
     await tester.tap(find.text('Desbloquear com biometria'));
     await tester.pumpAndSettle();
     expect(auth.prompts, 1);
-    expect(find.text('Pastilles — próxima etapa'), findsOneWidget);
-    await tester.tap(find.byTooltip('Sair'));
+    expect(find.byType(StockHome), findsOneWidget);
+    await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
     expect(store.saved, isNull);
     expect(find.text('Acesse sua conta'), findsOneWidget);
@@ -218,6 +219,6 @@ void main() {
     await tester.tap(find.text('Desbloquear com biometria'));
     await tester.pumpAndSettle();
     expect(auth.prompts, 1);
-    expect(find.text('Pastilles — próxima etapa'), findsOneWidget);
+    expect(find.byType(StockHome), findsOneWidget);
   });
 }
