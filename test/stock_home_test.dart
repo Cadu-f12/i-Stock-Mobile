@@ -100,6 +100,33 @@ void main() {
     expect(find.text('−3'), findsOneWidget);
   });
 
+  testWidgets('success sheet scrolls on a short viewport without overflow', (
+    tester,
+  ) async {
+    await showStock(tester, FakeStockApi());
+    await tester.tap(find.text('−  Saída'));
+    await tester.pumpAndSettle();
+    await tester.enterText(quantityField, '1');
+    await tester.pump();
+    await tester.tap(find.text('Confirmar saída de 1 un.'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Saída registrada'), findsOneWidget);
+    tester.view.physicalSize = const Size(720, 1200);
+    tester.view.devicePixelRatio = 2;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(find.text('Concluir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Concluir'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Concluir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saída registrada'), findsNothing);
+  });
+
   testWidgets('history failure does not hide pastilles', (tester) async {
     await showStock(tester, FakeStockApi()..failHistory = true);
     expect(find.text('CNMG'), findsOneWidget);

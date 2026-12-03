@@ -209,58 +209,63 @@ class StockMovementSuccess extends StatelessWidget {
   final bool incoming;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(24, 12, 24, 55),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        stockSheetHandle(),
-        const SizedBox(height: 24),
-        const CircleAvatar(
-          radius: 36,
-          backgroundColor: Color(0xffe8f4ed),
-          child: Icon(Icons.check, color: Color(0xff238252)),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          incoming ? 'Entrada registrada' : 'Saída registrada',
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          '$amount unidades ${incoming ? 'adicionadas à' : 'retiradas da'}\npastilha ${item.name}.',
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: muted, fontSize: 16),
-        ),
-        const SizedBox(height: 24),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Saldo atualizado',
-                style: TextStyle(color: muted, fontSize: 13),
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            stockSheetHandle(),
+            const SizedBox(height: 24),
+            const CircleAvatar(
+              radius: 36,
+              backgroundColor: Color(0xffe8f4ed),
+              child: Icon(Icons.check, color: Color(0xff238252)),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              incoming ? 'Entrada registrada' : 'Saída registrada',
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '$amount unidades ${incoming ? 'adicionadas à' : 'retiradas da'}\npastilha ${item.name}.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: muted, fontSize: 16),
+            ),
+            const SizedBox(height: 24),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(12),
               ),
-              Text(
-                '${item.quantity} unidades',
-                style: const TextStyle(
-                  color: blue,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 23,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Saldo atualizado',
+                    style: TextStyle(color: muted, fontSize: 13),
+                  ),
+                  Text(
+                    '${item.quantity} unidades',
+                    style: const TextStyle(
+                      color: blue,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 23,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 36),
+            stockButton('Concluir', () => Navigator.pop(context)),
+          ],
         ),
-        const SizedBox(height: 36),
-        stockButton('Concluir', () => Navigator.pop(context)),
-      ],
+      ),
     ),
   );
 }
