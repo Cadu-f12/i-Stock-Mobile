@@ -62,8 +62,10 @@ class LoginLoaded extends LoginState {
     super.canUnlock,
     required this.session,
     this.fromBiometrics = false,
+    this.stockCacheKey,
   });
 
   final LoginSession session;
   final bool fromBiometrics;
+  final String? stockCacheKey;
 }

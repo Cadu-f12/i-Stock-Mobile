@@ -13,7 +13,7 @@ I-STOCK Mobile is a Flutter mobile application for the I-STOCK inventory system 
 
 ## Current repository state
 
-The repository contains an implemented login view and Cubit, a login repository connected to the I-STOCK API, optional biometric unlocking of a valid securely stored session, and automated Cubit, repository, and widget tests. After authentication, navigation still opens a placeholder Pastilles page; stock management and movement history have not been implemented. The product target is mobile; the existence of other Flutter platform folders does not add them to product scope.
+The repository contains an implemented login view and Cubit, a login repository connected to the I-STOCK API, optional biometric unlocking of a valid securely stored session, and automated Cubit, repository, and widget tests. After authentication, the app opens Pastilles with stock actions and provides a read-only Movement history screen. Both screens support consultation and search offline from account-specific SQLite snapshots during a valid session. The product target is mobile; the existence of other Flutter platform folders does not add them to product scope.
 
 `docs/requirements.md` and `docs/design_system.md` describe the intended product and UI behavior; they are not evidence that every specified feature already exists in code. `README.md` and `README.pt-BR.md` are project documentation. Keep them separate from the AI context documents unless the user explicitly requests README changes.
 
@@ -26,7 +26,7 @@ The repository may contain additional generated or platform-specific files. Insp
 - Every successful stock operation must be associated with its pastille and appear in movement history. History is read-only; do not edit or remove recorded movements.
 - Protected screens require a signed-in user. The API issues bearer JWTs that expire after 15 minutes and does not provide refresh tokens. A biometric prompt may unlock a securely stored JWT only while that session remains valid; it cannot create or renew a session. After expiry, require email and password again. Never store the user's password.
 - Biometric authentication is optional and must use the device's native authentication prompt. Keep email/password sign-in available if biometrics are unavailable, disabled, cancelled, or fail.
-- Offline-first behavior, local notifications, and local photos are not part of the current requirements.
+- Offline access is limited to consulting and searching cached pastilles and movement history for the active account. Stock operations require a connection. Local notifications and local photos are outside the current scope.
 - Use the actual identity and API contracts for authentication and stock operations, including endpoints, formats, and responses. Never infer or fabricate missing details.
 
 ## Implementation guidance

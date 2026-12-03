@@ -29,6 +29,7 @@ class MyApp extends StatelessWidget {
         context.read<LoginRepositoryImpl>(),
         SecureSessionStore(const FlutterSecureStorage()),
         NativeDeviceAuthenticator(LocalAuthentication()),
+        apiBaseUri: Uri.tryParse(dotenv.env['ISTOCK_API_BASE_URL'] ?? ''),
       ),
       child: _buildApp(),
     ),

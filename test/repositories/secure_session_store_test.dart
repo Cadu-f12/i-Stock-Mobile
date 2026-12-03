@@ -17,12 +17,15 @@ void main() {
         StoredSession(
           const LoginSession(accessToken: 'jwt', tokenType: 'Bearer'),
           expiry,
+          stockCacheKey: 'account-partition',
         ),
       );
 
       final reopened = SecureSessionStore(const FlutterSecureStorage());
       expect(await reopened.readExpiry(), expiry);
-      expect((await reopened.readSession())?.session.accessToken, 'jwt');
+      final restored = await reopened.readSession();
+      expect(restored?.session.accessToken, 'jwt');
+      expect(restored?.stockCacheKey, 'account-partition');
       await reopened.clear();
       expect(await first.readExpiry(), isNull);
       expect(await first.readSession(), isNull);

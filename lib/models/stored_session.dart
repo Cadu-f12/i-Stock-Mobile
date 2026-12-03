@@ -3,10 +3,11 @@ import 'dart:convert';
 import 'package:i_stock_mobile/models/login_session.dart';
 
 class StoredSession {
-  const StoredSession(this.session, this.expiresAt);
+  const StoredSession(this.session, this.expiresAt, {this.stockCacheKey});
 
   final LoginSession session;
   final DateTime expiresAt;
+  final String? stockCacheKey;
 
   bool isValidAt(DateTime time) => time.isBefore(expiresAt);
 

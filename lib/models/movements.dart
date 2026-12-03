@@ -1,18 +1,4 @@
-class StockItem {
-  const StockItem(this.code, this.name, this.quantity, this.id);
-
-  factory StockItem.fromJson(Map<String, dynamic> json) => StockItem(
-    json['sku_code'] as String? ?? '',
-    json['description'] as String? ?? '',
-    json['current_balance'] as int? ?? 0,
-    json['id'] as int,
-  );
-
-  final String code;
-  final String name;
-  final int quantity;
-  final int id;
-}
+import 'package:i_stock_mobile/models/stock_item.dart';
 
 class Movement {
   const Movement(this.item, this.amount, this.date, this.author, this.reason);
@@ -29,6 +15,14 @@ class Movement {
       reason?['description'] as String? ?? '',
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'pastille': item.toJson(),
+    'quantity': amount.abs(),
+    'date_time': date.toUtc().toIso8601String(),
+    'reason': {'type': amount < 0 ? 'OUT' : 'IN', 'description': reason},
+    'user': {'name': author},
+  };
 
   final StockItem item;
   final int amount;
