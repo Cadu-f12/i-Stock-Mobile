@@ -1,7 +1,7 @@
 # I-STOCK Mobile — Requirements v1
 
-**Date:** 24/11/2026
-**Version:** v1 — simplified mobile scope
+**Date:** 03/12/2026
+**Version:** v1.1 — offline read access added
 **Status:** Product scope defined; API contract documented; platform and some integration details remain open.
 
 ## 1. Objective and scope
@@ -16,7 +16,7 @@ The application has three screens:
 
 Biometric unlocking is part of the login/session flow and is not a separate screen or navigation destination.
 
-Only these three product screens are in this scope. Offline-first operation, local notifications, and local item photography are not included. The client uses Flutter. API endpoints and payloads are defined by the [I-STOCK Manager API contract](api/openapi.yaml); this requirements document defines product behavior and scope.
+Only these three product screens are in this scope. Pastilles and movement history support offline reading from a local SQLite database. Stock operations still require an internet connection. Local notifications and local item photography are not included. The client uses Flutter. API endpoints and payloads are defined by the [I-STOCK Manager API contract](api/openapi.yaml); this requirements document defines product behavior and scope.
 
 ## 2. Functional requirements
 
@@ -38,6 +38,8 @@ Only these three product screens are in this scope. Offline-first operation, loc
 ### RF-03 — View pastilles and stock
 
 - The Pastilles screen must show all pastilles returned for the signed-in user's inventory, with each pastille's identity and current stock balance.
+- The app must store pastille records received from the API in the device's SQLite database so they can be viewed and searched while offline.
+- When online, the app must refresh the local pastille records from the API. If no cached records are available while offline, it must clearly explain that the list cannot be loaded without a connection.
 - The screen must provide a way to manage stock for an individual pastille.
 - Pastille fields beyond identity and current stock must follow the data available from the system; this requirement does not authorize creating, editing, or deleting pastille records.
 
@@ -47,11 +49,14 @@ Only these three product screens are in this scope. Offline-first operation, loc
 - Each operation must have a positive quantity and be associated with the selected pastille and the signed-in user.
 - A withdrawal must not exceed the available stock, subject to the validation rules of the system of record.
 - A successful operation must update the displayed stock according to the system response and create a corresponding movement visible in Movement history.
+- Stock entry and withdrawal must be unavailable while offline. The app must not queue these operations for later submission.
 - The operation model, including any reason or other required fields, must follow the existing backend contract. Do not invent unsupported operation types or API behavior.
 
 ### RF-05 — View and search movement history
 
 - Movement history must show movements for all pastilles available to the signed-in user.
+- The app must store movement records received from the API in the device's SQLite database so they can be viewed and searched while offline.
+- When online, the app must refresh the local movement records from the API. If no cached history is available while offline, it must clearly explain that history cannot be loaded without a connection.
 - The user must be able to search the displayed movements. Search must work across movement and pastille information available to the application; the exact searchable fields remain an open decision.
 - Each movement must show enough information to identify its pastille, operation, quantity, and date/time, plus other information supplied by the system such as responsible user or reason.
 - Movement history is read-only in this scope. Stock changes are made from the Pastilles screen and create movements; users cannot edit or remove recorded movements here.
@@ -69,19 +74,24 @@ Only these three product screens are in this scope. Offline-first operation, loc
 
 - The Pastilles screen manages stock only. Pastille catalog maintenance is not part of this three-screen scope.
 - Movement history is for viewing and searching; movement creation happens through stock actions.
-- No offline stock operations, local database, photos, or notifications are required by this version.
+- Offline reading of cached pastille and movement records is in scope. Offline stock operations and queuing operations for later synchronization are out of scope.
+- Local notifications and local item photography are not required by this version.
 
 ## 4. Interface requirements
 
 - The mobile interface must provide clear loading, content, empty, and error states for data-backed screens, plus clear states for biometric availability, cancellation, failure, and session expiration.
 - Stock changes must show whether the operation succeeded or failed. The displayed balance must not imply success before the system confirms the operation.
 - Search results and empty results must be distinguishable.
+- The interface must indicate when displayed pastilles or movements are cached because the device is offline, and must distinguish an empty cache from an empty result returned by the server.
+- Stock entry and withdrawal controls must not allow an operation to be submitted while offline.
 - Pastilles and Movement history must remain available from the signed-in application shell.
 - Layouts and primary actions must be usable on supported mobile device sizes.
 
 ## 5. Data and integration
 
 - Pastille identifiers, stock balances, movement records, and user identity must use the existing I-STOCK system/API contract.
+- SQLite on the device stores local copies of pastille and movement records received from the API. The server remains authoritative. Online refreshes and successful server-confirmed stock operations must update the local copies.
+- Cached records must remain associated with the signed-in user and must not be exposed to a different account on the same device. Offline access remains subject to the existing signed-in session and JWT expiry requirements.
 - Stock changes must use operations accepted by the backend. The server response is authoritative for the confirmed balance and movement.
 - Authentication uses bearer JWTs with a 15-minute lifetime and no refresh-token flow. The client must use the actual API contract in [I-STOCK Manager API](api/openapi.yaml). The Swagger documents login and pastille listing/detail operations; it currently does not document stock mutation or a dedicated movement-history/search operation. Confirm those contracts before implementing those integrations.
 - Biometrics are a device-local gate for access to the stored JWT. Biometric data must not be sent to the I-STOCK API.
@@ -89,6 +99,7 @@ Only these three product screens are in this scope. Offline-first operation, loc
 ## 6. Technology and platform
 
 - The product target is a Flutter mobile application.
+- Use SQLite on the device for cached pastille and movement records. Offline access is read-only; do not persist pending stock operations for later synchronization.
 - Android/iOS minimum versions, the biometric plugin, and secure-storage implementation must be confirmed during implementation planning.
 - Requirements describe the intended product and do not imply that a feature is already implemented. Consult `AGENTS.md` for the current implementation snapshot.
 
